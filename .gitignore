@@ -1,6 +1,5 @@
 node_modules/
 .env
-dist/
 
 logs/
 *.log
@@ -18,5 +17,6 @@ Thumbs.db
 *.swo
 
 coverage/
+dist/
 tmp/
 temp/

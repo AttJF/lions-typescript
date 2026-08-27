@@ -1,7 +1,5 @@
 {
-  "name": "country-api-back",
-  "private": true,
-  "type": "module",
+  "type":"module",
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@types/node": "^26.2.0",
@@ -12,13 +10,11 @@
     "ts-node": "^10.9.2",
     "tsx": "^4.23.12",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.67.0"
+    "typescript-eslint": "^8.67.0",
+    "type":"module"
   },
   "scripts": {
-    "dev": "node --watch --import tsx src/server.ts",
-    "build": "tsc",
-    "start": "node dist/server.js",
-    "typecheck": "tsc --noEmit"
+    "dev": "node --watch --import tsx src/server.ts"
   },
   "dependencies": {
     "@types/express": "^5.0.6",
