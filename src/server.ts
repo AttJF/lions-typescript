@@ -1,79 +1,120 @@
 
 import express from "express";
+import { loggerMiddleware } from "./middleware/logger.middleware.js";
+import type { IUser } from "./model/user.model.js";
+import { UserService } from "./service/user.service.js";
+
 const PORT = process.env.PORT || 3000;
 const app = express();
+const userService = new UserService();
 
-app.use(express.json());
-
-
-
-
-  app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-  });
-interface IUser{
-    id:string;
-    name:string;
-    email:string;
-    isActive:boolean
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-const array: Array<IUser> = [
-    { id: "1", name: "Luca", email: "sssssssssssssss", isActive: true },
-    { id: "2", name: "Vuca", email: "ddddddddd", isActive: false },
-    { id: "3", name: "Juca", email: "aaaaaaaaaa", isActive: true },
-    { id: "4", name: "Ruca", email: "xxxxxxxxxxxxxxm", isActive: false },
-    { id: "5", name: "Cuca", email: "nnnnnnnnnnnn", isActive: true }
-];
+function isUser(value: unknown): value is IUser {
+  if (!isObject(value)) {
+    return false;
+  }
 
-app.get("/users", (req, res) => {
-    res.json(array);
+  return (
+    typeof value.id === "number" &&
+    typeof value.name === "string" &&
+    typeof value.email === "string" &&
+    typeof value.isActive === "boolean"
+  );
+}
+
+function isUserUpdate(value: unknown): value is Partial<IUser> {
+  if (!isObject(value)) {
+    return false;
+  }
+
+  return (
+    (value.id === undefined || typeof value.id === "number") &&
+    (value.name === undefined || typeof value.name === "string") &&
+    (value.email === undefined || typeof value.email === "string") &&
+    (value.isActive === undefined || typeof value.isActive === "boolean")
+  );
+}
+
+app.use(express.json());
+app.use(loggerMiddleware);
+
+app.get("/users", (_req, res) => {
+  return res.json(userService.getAll());
 });
 
 app.get("/users/:id", (req, res) => {
-  const user = array.find((user) => user.id === req.params.id);
+  const id = Number(req.params.id);
+
+  if (Number.isNaN(id)) {
+    return res.status(400).json({ message: "Invalid user ID" });
+  }
+
+  const user = userService.getById(id);
+
   if (!user) {
     return res.status(404).json({ message: "User not found" });
   }
+
   return res.json(user);
 });
 
-app.post("/user", (req, res)=> {
-    const newUser: IUser = req.body;
-    array.push(newUser);
-    res.status(201).json(newUser);
-})
+app.post("/users", (req, res) => {
+  const body: unknown = req.body;
 
-app.delete("/user/:id", (req, res) => {
-    
-    if (!req.params.id) {
-        res.status(400).json({ message: "ID is required" });
-        return;
-    }
-    if (array.findIndex(u => u.id === req.params.id) === -1) {
-        res.status(404).json({ message: "User not found" });
-        return;
-    }else{
-    array.splice(array.findIndex(u => u.id === req.params.id), 1);
-    res.status(204).send();
-}})
+  if (!isUser(body)) {
+    return res.status(400).json({ message: "Invalid user data" });
+  }
 
-app.put("/user/:id", (req, res) => {
-  const user = array.find((user) => user.id === req.params.id);
-  if (!user) {
+  const newUser = userService.create(body);
+
+  if(newUser === undefined){
+    return res.status(400).json({ message: `User with id ${body.id} already exists` });
+  }
+
+  return res.status(201).json(newUser);
+});
+
+app.delete("/users/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  if (Number.isNaN(id)) {
+    return res.status(400).json({ message: "Invalid user ID" });
+  }
+
+  const wasDeleted = userService.delete(id);
+
+  if (!wasDeleted) {
     return res.status(404).json({ message: "User not found" });
   }
-  if (req.body.id !== undefined) {
-    user.id = req.body.id;
+
+  return res.status(204).send();
+});
+
+app.put("/users/:id", (req, res) => {
+  const id = Number(req.params.id);
+
+  if (Number.isNaN(id)) {
+    return res.status(400).json({ message: "Invalid user ID" });
   }
-  if (req.body.name !== undefined) {
-    user.name = req.body.name;
+
+  const body: unknown = req.body;
+
+  if (!isUserUpdate(body)) {
+    return res.status(400).json({ message: "Invalid user data" });
   }
-  if (req.body.email !== undefined) {
-    user.email = req.body.email;
+
+  const updatedUser = userService.update(id, body);
+
+  if (!updatedUser) {
+    return res.status(404).json({ message: "User not found" });
   }
-  if (req.body.isActive !== undefined) {
-    user.isActive = req.body.isActive;
-  }
-  return res.json(user);
+
+  return res.json(updatedUser);
+});
+
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
 });
