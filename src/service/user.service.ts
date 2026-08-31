@@ -1,3 +1,4 @@
+import { AppError } from "../error/app-error.js";
 import type { IUser } from "../model/user.model.js";
 
 export class UserService {
@@ -18,9 +19,10 @@ export class UserService {
   }
 
   create(user: IUser): IUser {
-    if(this.getById(user.id)){
-        throw new Error(`User with id ${user.id} already exists`);
+    if (this.getById(user.id)) {
+      throw new AppError(`User with id ${user.id} already exists`, 400);
     }
+
     this.users.push(user);
     return user;
   }
